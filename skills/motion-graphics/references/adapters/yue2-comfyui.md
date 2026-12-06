@@ -1,6 +1,6 @@
 # Adapter: YuE2 text-to-music in ComfyUI (score-conditioned)
 
-A worked example of [generative-music.md](../generative-music.md). Verified on ComfyUI v0.37 with core nodes; adapt to newer versions.
+A worked example of [generative-music.md](../audio/generative-music.md). Verified on ComfyUI v0.37 with core nodes; adapt to newer versions.
 
 ## What's there
 
@@ -12,7 +12,7 @@ A worked example of [generative-music.md](../generative-music.md). Verified on C
 
 ## Writing the score (ABC, the native dialect)
 
-**Format example only: do not reuse these notes.** Compose each piece's motif with the method in [generative-music.md](../generative-music.md#composing-an-original-motif).
+**Format example only: do not reuse these notes.** Compose each piece's motif with the method in [generative-music.md](../audio/generative-music.md#composing-an-original-motif).
 
 ```abc
 X:1

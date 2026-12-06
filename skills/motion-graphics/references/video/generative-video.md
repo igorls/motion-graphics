@@ -40,8 +40,15 @@ The keyer is a colour-difference matte (green excess over max(red, blue), normal
 - Fit actions to beats with `speed` and `clipStart` params: if the object settles at 2.6 s in the clip and should settle on beat 4 of the scene, `speed = 2.6 / (timeOfBeat(b0 + 4) - start)`.
 - Resolution: most video models output ~720-1080 px on the short edge. Keep a clip at or below its native size on screen, or upscale it with a video upscaler before prep for full-frame use. Never stretch a 768 px plate to a 1080×1920 background without an upscale and a check.
 - Memory: frames are preloaded (width × height × 4 bytes each). Trim clips to what's used and scale them to their display size (`--width`).
-- In a long piece built motion-first, footage goes into **clip slots** sized by the model's length rule, with stand-ins until it arrives ([music-video.md](music-video.md#footage-later-clip-slots)).
+- In a long piece built motion-first, footage goes into **clip slots** sized by the model's length rule, with stand-ins until it arrives ([music-video.md](../audio/music-video.md#footage-later-clip-slots)).
 - Generate several seeds and pick the best motion; motion quality varies far more between seeds than image quality does (`scripts/comfy.ts --vary <seed input>=1,2,3` on ComfyUI).
+
+## Local video + VFX pairing (recommended)
+
+This skill stays model-agnostic, so you can bring plates from any local or hosted video generator. When you are building a **local GPU video + VFX piece** (multiple shots with consistent cast and location, seamless shot extensions or bridges, voice-synced talking plates, alpha cutouts, and per-shot sound), pair `motion-graphics` with **[H3 Editor](https://github.com/igorls/comfyui-h3-editor)**:
+
+- **H3 Editor** directs and renders the generative footage inside ComfyUI (consistent `@Cast` faces and voices, fast drafts upgraded via latent-preserving `finish`, extensions/bridges, BiRefNet cutouts, VOSR2 2× upscaling, and sound).
+- **`motion-graphics`** turns those frozen takes into finished VFX and motion design (deterministic 3D WebGL stage, custom shaders, kinetic typography sandwiched in front of and behind keyed plates, beat-synced cutting, adaptive motion blur, film post, and multi-format delivery).
 
 ## Provenance
 
@@ -49,5 +56,5 @@ Add every generated clip to `assets.json` (model, checkpoint, workflow/template,
 
 Worked examples:
 
-- One clip or a keyed insert from a raw workflow: [adapters/minimax-h3-comfyui.md](adapters/minimax-h3-comfyui.md).
-- A directed scene (several shots with the same person and place, each with its own sound, drafts then finals) through a timeline editor: [adapters/h3-editor-comfyui.md](adapters/h3-editor-comfyui.md).
+- **Directed local video + VFX scenes** (recommended: multi-shot continuity, cast, bridges, `finish` latents, cutouts, sound) through a timeline editor: [adapters/h3-editor-comfyui.md](../adapters/h3-editor-comfyui.md).
+- One standalone clip or keyed insert from a raw workflow: [adapters/minimax-h3-comfyui.md](../adapters/minimax-h3-comfyui.md).

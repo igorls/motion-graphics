@@ -2,7 +2,7 @@
 
 A voice can carry what the picture can't: the why, the stakes, a turn of phrase in the brand's own voice. It can also ruin a good piece faster than anything else: a stock "AI narrator" reading the on-screen text over wall-to-wall music. Use one when the piece needs it, cast it like a director, write for the ear, and mix it like a film.
 
-Model specifics (endpoints, tags, settings, measured behaviour) live in `adapters/`; this page is the craft. Tooling: `scripts/voice.ts` (cast, audition, render, place), `src/engine/voice.ts` (lines on the grid), `src/engine/captions.ts` (burned-in captions), and the mix in `scripts/render.ts`.
+Model specifics (endpoints, tags, settings, measured behaviour) live in `references/adapters/`; this page is the craft. Tooling: `scripts/voice.ts` (cast, audition, render, place), `src/engine/voice.ts` (lines on the grid), `src/engine/captions.ts` (burned-in captions), and the mix in `scripts/render.ts`.
 
 ## When a piece wants a voice
 

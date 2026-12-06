@@ -117,7 +117,7 @@ A scene's params resolve as: the controls' defaults, then the timeline entry's `
 - `surfaces.ts`: `surface('wallpaper' | 'plaster' | 'boards' | 'tile' | 'concrete' | 'brick' | 'metal' | 'ledger', hex, opts)` writes colour, gloss and relief into a `MeshStandardMaterial` from world position, instanced meshes included; `water()` moves its relief (set `m.userData.t.value`); `studio(r, scene)` gives metal something to reflect.
 - `swarm.ts`: `new Swarm(count, geometry, material, startPoints, size)` is an `InstancedMesh` of thousands of pieces; `.to({ to, t0, dur, stagger, arc, order, ease })` queues formation changes (chained), `.update(f.t, { spin })` places every piece in closed form. Formations: `cloud`, `grid`, `sphere`, `pointsFromText(text, font, count, width)`, `pointsFromImage(logo, count, width)`. Size the target formation from the camera's final view (portrait frames are narrow). See `scenes/assemble.ts`.
 - `clip.ts`: `await Clip.load(name)` in `init()` (frames from `public/clips/<name>/`, made by `scripts/prep_clip.ts`), then `clip.frame(lt, { speed, mode: 'hold' | 'loop' | 'pingpong', offset })` returns the frame for a local time, or `clip.drawFit(ctx, lt, x, y, w, h, opts)` draws it so the keyed subject's bounding box fits the rect. Draw with `shadowBlur` for a soft shadow cast from its alpha.
-- `lyrics.ts`: `await Lyrics.load('lyrics.json', editZero)` (lines and words shifted into the part's edit time; `line(id)`, `span(id)`), `glyphIn(t, start, i, { stagger, dur, steps })` per-glyph entrance on the sung onset, `typedChars(t, start, end, n)`, `afterglow(t, off)` (`{ a, tint }`: tint to the accent, exponential decay, hard cut), `recentredRow(widths, starts, t, cx, gap)` (a row that stays centred as words arrive), `envAt(env, fps, t)`, `mixRGB`. See [craft.md](craft.md#lyric-typography) and [music-video.md](music-video.md).
+- `lyrics.ts`: `await Lyrics.load('lyrics.json', editZero)` (lines and words shifted into the part's edit time; `line(id)`, `span(id)`), `glyphIn(t, start, i, { stagger, dur, steps })` per-glyph entrance on the sung onset, `typedChars(t, start, end, n)`, `afterglow(t, off)` (`{ a, tint }`: tint to the accent, exponential decay, hard cut), `recentredRow(widths, starts, t, cx, gap)` (a row that stays centred as words arrive), `envAt(env, fps, t)`, `mixRGB`. See [craft.md](craft.md#lyric-typography) and [music-video.md](../audio/music-video.md).
 - `scenes/_shared.ts`: `LIN` (brand colours, linear), `glow(key, k)`, `BgField` (the two-tone drifting background with an accent light), `brandFill` (the brand gradient as a fill style). Put the piece's own recurring motif here too.
 
 ### Recipes
@@ -274,7 +274,7 @@ for (let i = 0; i <= 400; i++) { const [ax, ay] = A(i / 400), [bx, by] = B(i / 4
 
 ## Voice and captions
 
-The craft is in [voice.md](voice.md). The mechanics:
+The craft is in [voice.md](../audio/voice.md). The mechanics:
 
 - **The script** is `public/vo/vo.json` (set `project.voice: 'vo/vo.json'`): provider, model, voice, settings, seed, and `lines`, each `{ id, text, direction?, at? | land? | after?, gap?, gain?, caption? }`. `at` is seconds or a grid position (`"bar:4"`, `"bar:4.5"`, `"beat:17"`); `land: { word, at }` starts the line so that word begins on that time; `after: "<id>"` chains it to the previous line plus `gap` (0.25 s).
 - **Takes:** `bun scripts/voice.ts render` writes `public/vo/<id>.wav` (48 kHz stereo, -16 LUFS integrated, peaks under -1 dBFS) and `public/vo/<id>.json` (`words: [{ w, s, e }]` in seconds from the take's start, the text sent, model, voice, settings, seed, request id). `render --only l3` re-takes one line; `render --dry` prints the lines and the character count first.
@@ -323,7 +323,7 @@ An exported frame costs `sub-frames × (scene render) + readback`. Measured on a
 - **Windows tooling.** Python does not see Git Bash's `/tmp` inside a script (only arguments are converted): pass paths as arguments. PowerShell flattens a one-element nested array (write `,@(...)`), and `$p.ExitCode` can be null after `Start-Process`: confirm each output's timestamp before cutting. Read back a file before reporting it written.
 - **Write source files with a file tool, not heredocs.** A large multi-file shell call can die on a quote and leave half the work done.
 - **Python heredocs inside a bash tool call can fail to parse** (quotes, `$`, backslashes, CRLF line ends). Write the script to a file and run the file.
-- **Validators follow the part.** Per-part tests (frame counts, crop sample ranges, end times) must change in the same edit as the part's length; see [music-video.md](music-video.md#validators-per-part).
+- **Validators follow the part.** Per-part tests (frame counts, crop sample ranges, end times) must change in the same edit as the part's length; see [music-video.md](../audio/music-video.md#validators-per-part).
 
 ## Debugging
 

@@ -1,6 +1,6 @@
 # Adapter: MiniMax H3 video in ComfyUI
 
-A worked example of [generative-video.md](../generative-video.md). Verified on ComfyUI v0.37; adapt to newer versions.
+A worked example of [generative-video.md](../video/generative-video.md). Verified on ComfyUI v0.37; adapt to newer versions.
 
 ## What's there
 

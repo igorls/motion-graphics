@@ -1,6 +1,6 @@
 # Adapter: ElevenLabs (Eleven v4) for voice-over
 
-The craft is in [../voice.md](../voice.md); this page is what is specific to ElevenLabs. Documented facts are from the public docs as read on 2026-10-02; the "Measured" section records what a real run showed.
+The craft is in [../audio/voice.md](../audio/voice.md); this page is what is specific to ElevenLabs. Documented facts are from the public docs as read on 2026-10-02; the "Measured" section records what a real run showed.
 
 ## Access
 

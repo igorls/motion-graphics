@@ -1,0 +1,17 @@
+{
+  "name": "motion-graphics",
+  "displayName": "Motion Graphics",
+  "description": "Design and render studio-level motion graphics videos, beat-synced edits, and scroll-driven 3D websites in code using a deterministic WebGL + Canvas2D engine.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Igor Lins e Silva",
+    "url": "https://github.com/igorls"
+  },
+  "repository": "https://github.com/igorls/motion-graphics",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Make a 15-second vertical 9:16 launch Reel for this project with a brief interview, three concepts, and style frames",
+    "Turn our product screenshots and metrics into a beat-synced kinetic typography promo video in 9:16 and 16:9",
+    "Design a scroll-driven launch website with a real-time 3D WebGL world behind static HTML"
+  ]
+}

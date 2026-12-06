@@ -79,4 +79,4 @@ Every take gets a music map (`analyze_audio.py ... --map-md MUSIC-MAP-<take>.md 
 
 Record every generated take in `assets.json` (model, checkpoint, workflow, the exact style/prompt/score, seed, date, which take was used). Model licences and how the output may be used are the user's call; the record lets them make it.
 
-Worked example of a score-conditioned model: [adapters/yue2-comfyui.md](adapters/yue2-comfyui.md).
+Worked example of a score-conditioned model: [adapters/yue2-comfyui.md](../adapters/yue2-comfyui.md).

@@ -6,7 +6,7 @@
 //   3 end       the name at night, breathing; the call to action
 // Everything is a function of story time s (chapter + progress) and the ambient clock t.
 // A real piece invents its own world, materials and wow; keep the mechanics, replace the content.
-// The look is graphic, not realistic (references/lookdev.md): flat marks drawn by shaders in 3D space.
+// The look is graphic, not realistic (references/core/lookdev.md): flat marks drawn by shaders in 3D space.
 import * as THREE from 'three';
 import type { Story, World, WorldFrame } from '../engine/runtime';
 import { story } from '../engine/chapters';

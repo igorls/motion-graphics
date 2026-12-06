@@ -50,7 +50,7 @@ Each `<section data-chapter>` is one chapter; chapter *i* spans **story time** *
 
 ## Graphic, not realistic
 
-The web makes realism expensive and abstraction cheap, so let the shaders carry the look (lookdev.md, "Graphic, not realistic").
+The web makes realism expensive and abstraction cheap, so let the shaders carry the look ([lookdev.md](../core/lookdev.md), "Graphic, not realistic").
 
 - **Draw the world with shaders, as 2D marks in 3D space.** One ground plane can be a whole city: streets as lines from a raster or SDF, density as halftone dots sized by data, water as hatch lines, park as a dot field. Past the modelled area the pattern continues procedurally and fades into the sky. This costs a few texture reads per pixel, with no geometry or shadow marching.
 - **Flat planes, lines and points in space:** stacked floors of lines, floating rings, labels. They stay crisp at any distance, read at a glance, and recolour with the hour.
@@ -81,7 +81,7 @@ The web makes realism expensive and abstraction cheap, so let the shaders carry 
 ## The page is real HTML; the world is decoration
 
 - **Every word, button and link is in the HTML**, rendered statically per page and language. The site reads without WebGL or JavaScript, indexes, translates, and works with assistive technology. The canvas is `aria-hidden`, and no meaning lives only in it.
-- **Explanatory copy sits on opaque cards.** The world never reads through text; this is the web form of craft.md's "panels that carry text are opaque".
+- **Explanatory copy sits on opaque cards.** The world never reads through text; this is the web form of [craft.md](../core/craft.md)'s "panels that carry text are opaque".
 - **Display lines over the world** sit on calm areas the camera composes for them: sky, haze, a dark night.
 - **Ink follows the world's light.** Chapters that play in a dark world carry light ink. Mark each section with `data-tone` (`light`, `dark`, or `world` to follow the world's own darkness). The header switches its glass and ink from what is under it.
 - **Labels pinned to the world are DOM.** Project the 3D anchor each frame and move a real element: crisp text in any language. Labels sit under the copy and never cross it.
@@ -164,7 +164,7 @@ Look at every sheet and strip, exactly as with video: that is how the work gets 
 
 ## Review additions
 
-Give the reviewer the home sheet (desktop and phone), the wow strip, the cross-viewport checks, a capture of each page without the world, the perf numbers, and a **scroll-time table** in REVIEW.md: per chapter, its scroll length in viewports, the words to read while it's pinned, and what moves. Add four dimensions to [review.md](review.md)'s ten:
+Give the reviewer the home sheet (desktop and phone), the wow strip, the cross-viewport checks, a capture of each page without the world, the perf numbers, and a **scroll-time table** in REVIEW.md: per chapter, its scroll length in viewports, the words to read while it's pinned, and what moves. Add four dimensions to [review.md](../core/review.md)'s ten:
 
 1. **Performance:** would it feel smooth on a mid-range phone, and is the first paint designed?
 2. **Accessibility:**

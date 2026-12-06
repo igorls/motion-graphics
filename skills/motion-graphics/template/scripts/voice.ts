@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Voice-over: cast, audition and render the lines of the script (public/vo/vo.json) with a TTS model,
 // then check where they land on the music's grid (the same placement the engine uses for captions and
-// the mix). See the skill's references/voice.md for the craft, and references/adapters/ for the model.
+// the mix). See the skill's references/audio/voice.md for the craft, and references/adapters/ for the model.
 //
 //   voices    [--search warm] [--limit 30]             the voices this account can use (id, name, labels)
 //   design    --describe "..." [--text "..."]           voices designed from a description: out/vo-design/<n>.mp3 + ids
