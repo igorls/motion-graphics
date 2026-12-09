@@ -272,6 +272,8 @@ const A = sampler(shapeA), B = sampler(shapeB);
 for (let i = 0; i <= 400; i++) { const [ax, ay] = A(i / 400), [bx, by] = B(i / 400); /* lineTo(lerp(ax, bx, k), lerp(ay, by, k)) */ }
 ```
 
+**Beveled metallic hero marks from an existing brand SVG (without modeling 3D geometry).** Rather than hand-modeling a product's vector logo in 3D or flattening it to a sticker, split the brand SVG's `<path>` groups into offscreen high-resolution alpha masks (one canvas per part so each can move, rotate, or assemble independently), upload them as WebGL2 textures, and derive bevel normals in the fragment shader from finite-difference/Sobel taps on a soft-blurred alpha heightfield. Layer anisotropic brushed grain, a warm key specular, and a rim Fresnel over the bevel normals to get a CNC-machined look while staying 100% faithful to the brand's exact vector curves. Check the gradient Y sign on your first style frame: top-down canvas pixels uploaded without `UNPACK_FLIP_Y_WEBGL` invert the vertical bevel normal.
+
 ## Voice and captions
 
 The craft is in [voice.md](../audio/voice.md). The mechanics:
@@ -306,6 +308,15 @@ An exported frame costs `sub-frames × (scene render) + readback`. Measured on a
 ## Output scale
 
 `--scale 2` (or `&scale=2`) renders the same layout at twice the pixels: 2160×3840 for vertical. Everything that is sized in logical px (Layer2D, makeRT, the bloom pyramid) follows. Useful for a 4K YouTube master; Instagram doesn't need it.
+
+## Zero-dependency programmatic generators (release intros & CI tools)
+
+For bespoke one-off campaigns, scaffold `<skill-dir>/template/` with Bun + Vite + Playwright. When a repository instead wants a **reusable, data-driven generator** checked into `tools/` (for example, re-rendering a release intro straight from `CHANGELOG.md` or JSON on every tag with zero `node_modules` and no Playwright download):
+
+- **Drive system Chrome/Chromium/Edge directly over CDP:** Node 22+ ships a built-in `WebSocket` client. Spawn Chrome with `--headless=new --remote-debugging-port=0 --remote-debugging-address=127.0.0.1`, parse `DevTools listening on ws://...` from stderr, and drive `Target.createTarget`, `Emulation.setDeviceMetricsOverride`, `Runtime.evaluate('window.__seek(f, total, fps)')`, and `Page.captureScreenshot({ format: 'png', fromSurface: true, optimizeForSpeed: true })` in ~60 lines of plain ESM.
+- **Pipe PNG frames once to `ffmpeg`:** `ffmpeg -f image2pipe -vcodec png -framerate <fps> -i -` can map the same input stream simultaneously to a BT.709 H.264 MP4 and a lossless GIF intermediate (see [formats.md](formats.md#animated-gifs-github-readmes-chat)).
+- **Inject release data cleanly:** serialize the parsed JSON into an inline `<script type="application/json">` tag inside a standalone HTML/WebGL2+Canvas2D scene (escaping `<`, `\u2028`, `\u2029`), served from `127.0.0.1:0` with `Cache-Control: no-store`.
+- **Headless WebGL2 flags across workstations and GPU-less CI:** never pass `--disable-gpu` for shader scenes. Pass `--enable-webgl --ignore-gpu-blocklist --enable-unsafe-swiftshader --force-color-profile=srgb --force-device-scale-factor=1` (and `--no-sandbox` on Linux CI/root). Hardware D3D11/Metal WebGL2 runs at ~10-15 render fps locally under heavy fragment shaders, while SwiftShader provides a deterministic software fallback in headless CI.
 
 ## Checking frames
 
