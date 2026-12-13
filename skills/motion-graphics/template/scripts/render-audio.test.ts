@@ -41,14 +41,14 @@ describe('render audio alignment', () => {
       run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=blue:s=160x160:r=30:d=${length}`,
         '-f', 'lavfi', '-i', `aevalsrc=0.5*sin(2*PI*1000*t)*between(t\\,0.4\\,0.42):s=48000:d=${sourceLength}`,
         '-filter_complex', `[1:a]${mixFilter(samples, length)}[a]`, '-map', '0:v', '-map', '[a]',
-        '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', base]);
+        '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movie_timescale', '48000', base]);
       run(['ffmpeg', '-v', 'error', '-y', '-i', base, '-map', '0', '-c:v', 'copy',
-        '-af', gainFilter(samples, 2), '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', norm]);
+        '-af', gainFilter(samples, 2), '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movie_timescale', '48000', norm]);
       for (const file of [base, norm]) {
         const d = durations(file);
-        expect(Math.abs(d.video - length)).toBeLessThan(0.001);
-        expect(Math.abs(d.audio - length)).toBeLessThanOrEqual(0.001);
-        expect(Math.abs(d.format - length)).toBeLessThanOrEqual(0.001);
+        expect(Math.abs(d.video - length)).toBeLessThan(1 / 48000);
+        expect(Math.abs(d.audio - length)).toBeLessThan(1 / 48000);
+        expect(Math.abs(d.format - length)).toBeLessThan(1 / 48000);
         expect(Math.abs(onset(file) - 0.4)).toBeLessThan(0.003);
       }
     }, 30000);

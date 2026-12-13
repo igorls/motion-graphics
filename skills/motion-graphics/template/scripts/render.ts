@@ -232,7 +232,7 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
     f.push(`[mix]${mixFilter(window.samples, window.length)}[aout]`);
     args.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[aout]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000');
   }
-  args.push('-movflags', '+faststart', part);
+  args.push('-movie_timescale', '48000', '-movflags', '+faststart', part);
   const ff = Bun.spawn(args, { stdin: 'pipe', stdout: 'inherit', stderr: 'inherit' });
   const total = window.frames;
   let frames = 0;
@@ -279,7 +279,7 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
       // deliver at the platforms' loudness: one gain on the finished mix (video copied, not re-encoded), peaks held at -1 dBFS
       const tmp = out.replace(/\.mp4$/, '.loud.mp4');
       const p = Bun.spawnSync(['ffmpeg', '-y', '-loglevel', 'error', '-i', out, '-map', '0', '-c:v', 'copy', '-af', gainFilter(window.samples, target - m.I),
-        '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', tmp], { stderr: 'inherit' });
+        '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movie_timescale', '48000', '-movflags', '+faststart', tmp], { stderr: 'inherit' });
       if (p.exitCode === 0) { await Bun.write(out, Bun.file(tmp)); (await import('node:fs')).rmSync(tmp); }
       const before = m.I; m = measure(out);
       console.log(`audio: ${before.toFixed(1)} -> ${m.I.toFixed(1)} LUFS integrated (target ${target}), true peak ${m.tp.toFixed(1)} dBFS${vo.length ? `, ${vo.length} voice lines` : ''}`);
