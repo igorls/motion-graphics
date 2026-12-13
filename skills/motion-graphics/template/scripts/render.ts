@@ -21,6 +21,7 @@
 import { chromium, type Page } from 'playwright-core';
 import { renameSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { audioWindow, gainFilter, mixFilter } from './render-audio';
 
 const argv = process.argv.slice(2);
 const mode = argv[0] ?? 'stills';
@@ -195,6 +196,9 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
   mkdirSync(path.dirname(out), { recursive: true });
   const part = out.replace(/(\.\w+)?$/, '.part$1'); // renamed to `out` only when the whole render is good, so a bad one can't replace a good file
   const { width, height, fps } = info;
+  const window = audioWindow(from, to, fps);
+  from = window.from;
+  to = from + window.length;
   const music = info.music ? path.join(APP, 'public', info.music) : null;
   const hasMusic = !!music && existsSync(music);
   // the voice-over lines that sound inside [from, to), at their cue times on the grid
@@ -207,7 +211,7 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
   args.push(...COLOR, '-c:v', 'libx264', '-preset', opt('preset', 'slow')!, '-crf', opt('crf', '18')!, '-pix_fmt', 'yuv420p',
     '-profile:v', 'high', '-x264-params', opt('x264', 'aq-mode=3')!);
   if (withAudio) {
-    const len = to - from, fadeOut = Math.max(0, len - 0.6), f: string[] = [];
+    const f: string[] = [];
     let k = 1;
     const mIn = hasMusic ? k++ : -1;
     vo.forEach((c, i) => {
@@ -225,12 +229,12 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
         `[mus0][vosc]sidechaincompress=threshold=0.015:ratio=${ratio}:attack=40:release=450:knee=3[mus]`,
         '[mus][vo1]amix=inputs=2:normalize=0:duration=first[mix]');
     } else f.push(hasMusic ? `[${mIn}:a]anull[mix]` : '[vo]anull[mix]');
-    f.push(`[mix]atrim=0:${len.toFixed(3)},afade=t=out:st=${fadeOut}:d=0.6,alimiter=limit=0.891:level=false[aout]`);
+    f.push(`[mix]${mixFilter(window.samples, window.length)}[aout]`);
     args.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[aout]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000');
   }
   args.push('-movflags', '+faststart', part);
   const ff = Bun.spawn(args, { stdin: 'pipe', stdout: 'inherit', stderr: 'inherit' });
-  const total = Math.round(to * fps) - Math.round(from * fps);
+  const total = window.frames;
   let frames = 0;
   const t0 = performance.now();
   const server = Bun.serve({
@@ -274,7 +278,7 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
     if (Number.isFinite(m.I) && Math.abs(m.I - target) > 0.5 && !flag('no-normalize')) {
       // deliver at the platforms' loudness: one gain on the finished mix (video copied, not re-encoded), peaks held at -1 dBFS
       const tmp = out.replace(/\.mp4$/, '.loud.mp4');
-      const p = Bun.spawnSync(['ffmpeg', '-y', '-loglevel', 'error', '-i', out, '-map', '0', '-c:v', 'copy', '-af', `volume=${(target - m.I).toFixed(2)}dB,alimiter=limit=0.85:level=false`,
+      const p = Bun.spawnSync(['ffmpeg', '-y', '-loglevel', 'error', '-i', out, '-map', '0', '-c:v', 'copy', '-af', gainFilter(window.samples, target - m.I),
         '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', tmp], { stderr: 'inherit' });
       if (p.exitCode === 0) { await Bun.write(out, Bun.file(tmp)); (await import('node:fs')).rmSync(tmp); }
       const before = m.I; m = measure(out);
