@@ -134,4 +134,27 @@ describe.skipIf(!hasFfmpeg)('server', () => {
     expect((await fetch(`${base}/audio`, { headers: { host: 'evil.example' } })).status).toBe(403);
     expect((await (await fetch(`${base}/doc`)).json()).audioVersion).toBeGreaterThan(0);
   }, 30000);
+  test('WebM review serves the proper MIME and actual video frame count even with longer audio', async () => {
+    const webm = path.join(dir, 'draft.webm');
+    ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=60:d=0.5', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=0.65',
+      '-c:v', 'libvpx', '-c:a', 'libopus', webm);
+    const child = Bun.spawn([process.execPath, path.join(import.meta.dir, '..', 'markup.ts'), 'serve', '--video', webm, '--port', '0'],
+      { stdout: 'pipe', stderr: 'pipe' });
+    try {
+      let out = '';
+      const rd = (child.stdout as ReadableStream<Uint8Array>).getReader();
+      while (!/markup: http:\/\/127\.0\.0\.1:(\d+)/.test(out)) {
+        const {value,done}=await rd.read(); if(done) break; out+=new TextDecoder().decode(value);
+      }
+      const port=/127\.0\.0\.1:(\d+)/.exec(out)?.[1];
+      expect(port).toBeDefined();
+      const base=`http://127.0.0.1:${port}/__markup`;
+      const media=await fetch(`${base}/media`,{headers:{range:'bytes=0-31'}});
+      expect(media.status).toBe(206);expect(media.headers.get('content-type')).toBe('video/webm');
+      expect((await media.arrayBuffer()).byteLength).toBe(32);
+      const doc=await (await fetch(`${base}/api/doc`)).json();
+      expect(doc.doc.frames).toBe(30); expect(doc.doc.duration).toBe(0.5);
+    } finally {child.kill(); await child.exited;}
+  },30000);
+
 });

@@ -10,6 +10,8 @@
 //   video   [--from 0 --to <dur>] [--samples auto|N] [--shutter 0.5] [--crf 18] [--out out/<format>.mp4]
 //           --samples auto (default): 12 sub-frames on still frames, up to --max-samples (108) on fast
 //           motion, until the frame changes by less than --tol (3) levels; N = fixed (4 = quick draft)
+//   review  [--from 0 --to <dur>] [--samples 1|N|auto] [--bitrate 18000000] [--out out/<format>-review.webm]
+//           Fast local VP8 draft; default 1 sample, use video for the final MP4.
 //   poster  --t 12.8 [--video out/<format>.mp4]   render the poster frame and bake it in as frame 0
 //
 // Common: --format vertical|portrait|square|landscape (default: project.format)  --scale 2
@@ -19,9 +21,10 @@
 //
 // Look at every still and sheet you render (open the PNG): that is how the work gets checked.
 import { chromium, type Page } from 'playwright-core';
-import { renameSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { renameSync, rmSync, mkdirSync, existsSync, mkdtempSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import { audioWindow, gainFilter, mixFilter } from './render-audio';
+import { captureReview } from './render-review';
 
 const argv = process.argv.slice(2);
 const mode = argv[0] ?? 'stills';
@@ -192,8 +195,9 @@ async function check(url: string, formats: string[], times: number[], out: strin
 
 const COLOR = ['-vf', 'vflip,scale=out_color_matrix=bt709,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709'];
 
-async function video(page: Page, failed: Map<string, string>, info: Info, from: number, to: number, out: string) {
+async function video(page: Page, failed: Map<string, string>, info: Info, from: number, to: number, out: string, review = false) {
   mkdirSync(path.dirname(out), { recursive: true });
+  if (review && path.extname(out).toLowerCase() !== '.webm') throw new Error('review output must end in .webm; use video for an MP4');
   const part = out.replace(/(\.\w+)?$/, '.part$1'); // renamed to `out` only when the whole render is good, so a bad one can't replace a good file
   const { width, height, fps } = info;
   const window = audioWindow(from, to, fps);
@@ -204,12 +208,18 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
   // the voice-over lines that sound inside [from, to), at their cue times on the grid
   const vo = (info.voice ?? []).filter((c) => c.t < to && c.t + c.duration > from && existsSync(path.join(APP, 'public', c.file)));
   const withAudio = (hasMusic || vo.length > 0) && !flag('noaudio');
-  const args = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', 'pipe:0'];
+  if (window.frames <= 0) throw new Error('empty render window');
+  const args = review
+    ? ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'ivf', '-i', 'REVIEW_INPUT']
+    : ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', 'pipe:0'];
   if (withAudio && hasMusic) args.push('-ss', String(from), '-t', String(to - from), '-i', music!);
   if (withAudio) for (const c of vo) args.push('-i', path.join(APP, 'public', c.file));
-  // Frames are sRGB: convert with the BT.709 matrix and tag it, or players guess BT.601 and shift the colours.
-  args.push(...COLOR, '-c:v', 'libx264', '-preset', opt('preset', 'slow')!, '-crf', opt('crf', '18')!, '-pix_fmt', 'yuv420p',
-    '-profile:v', 'high', '-x264-params', opt('x264', 'aq-mode=3')!);
+  if (review) args.push('-c:v', 'copy', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709');
+  else {
+    // Frames are sRGB: convert with the BT.709 matrix and tag it, or players guess BT.601 and shift the colours.
+    args.push(...COLOR, '-c:v', 'libx264', '-preset', opt('preset', 'slow')!, '-crf', opt('crf', '18')!, '-pix_fmt', 'yuv420p',
+      '-profile:v', 'high', '-x264-params', opt('x264', 'aq-mode=3')!);
+  }
   if (withAudio) {
     const f: string[] = [];
     let k = 1;
@@ -230,7 +240,29 @@ async function video(page: Page, failed: Map<string, string>, info: Info, from: 
         '[mus][vo1]amix=inputs=2:normalize=0:duration=first[mix]');
     } else f.push(hasMusic ? `[${mIn}:a]anull[mix]` : '[vo]anull[mix]');
     f.push(`[mix]${mixFilter(window.samples, window.length)}[aout]`);
-    args.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[aout]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000');
+    args.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[aout]', '-c:a', review ? 'libopus' : 'aac', '-b:a', review ? '160k' : '256k', '-ar', '48000');
+  }
+  if (review) {
+    const bitrate = +opt('bitrate', '18000000')!;
+    if (!Number.isInteger(bitrate) || bitrate < 100_000 || bitrate > 100_000_000) throw new Error('invalid --bitrate (bits/sec)');
+    // Separate exclusive directory per invocation, so an interrupted review cannot replace prior output.
+    const tmp = mkdtempSync(path.join(path.dirname(out), '.mg-review-'));
+    const ivf = path.join(tmp, 'frames.ivf'), candidate = path.join(tmp, 'review.webm');
+    const started = performance.now();
+    try {
+      const result = await captureReview(page, ivf, { width, height, fps, first: Math.round(from * fps), frames: window.frames,
+        bitrate, samples: sampling('1'), shutter: +opt('shutter', '0.5')! });
+      await assertClean(page, failed);
+      args[args.indexOf('REVIEW_INPUT')] = ivf;
+      const mux = Bun.spawn([...args, candidate], { stdout: 'inherit', stderr: 'inherit' });
+      if (await mux.exited) throw new Error('review mux failed');
+      await assertClean(page, failed);
+      renameSync(candidate, out);
+      console.log(`wrote ${out} (${result.frames} frames, ${((performance.now()-started)/1000).toFixed(1)} s; encode/transfer ${(result.ms/1000).toFixed(1)} s) [review, not delivery]`);
+      if (withAudio) console.log('review audio: cue-aligned mix; final loudness normalization is performed by video');
+      console.log(`sub-frames per frame (count:frames): ${hist(result.used)}`);
+      return;
+    } finally { rmSync(ivf, { force: true }); rmSync(candidate, { force: true }); rmdirSync(tmp); }
   }
   args.push('-movie_timescale', '48000', '-movflags', '+faststart', part);
   const ff = Bun.spawn(args, { stdin: 'pipe', stdout: 'inherit', stderr: 'inherit' });
@@ -319,7 +351,7 @@ const { browser, page, logs, info, failed } = await openPage(url);
 try {
   if (info.errors.length) console.error('SCENE ERRORS:\n' + info.errors.join('\n'));
   const fmt = info.format as string;
-  if (mode === 'video' || mode === 'poster') await assertClean(page, failed); // stills and sheets still draw, so a broken scene can be looked at
+  if (mode === 'video' || mode === 'review' || mode === 'poster') await assertClean(page, failed); // stills and sheets still draw, so a broken scene can be looked at
   if (mode === 'stills') {
     const times = (opt('t') ?? '0').split(',').map(Number);
     await stills(page, info, times, opt('out', path.join(OUT, 'stills', fmt))!);
@@ -332,8 +364,8 @@ try {
     const crop = opt('crop')?.split(',').map(Number);
     await sheet(page, info, times, +opt('cols', '4')!, opt('out', path.join(OUT, `sheet-${fmt}.png`))!,
       { crop, samples: sampling('1'), cell: +opt('cell', '360')! });
-  } else if (mode === 'video') {
-    await video(page, failed, info, +opt('from', '0')!, +opt('to', String(info.duration))!, path.resolve(opt('out', path.join(OUT, `${fmt}.mp4`))!));
+  } else if (mode === 'video' || mode === 'review') {
+    await video(page, failed, info, +opt('from', '0')!, +opt('to', String(info.duration))!, path.resolve(opt('out', path.join(OUT, mode === 'review' ? `${fmt}-review.webm` : `${fmt}.mp4`))!), mode === 'review');
   } else if (mode === 'poster') {
     if (!opt('t')) throw new Error('poster needs --t <seconds> (a settled, strongest frame)');
     await poster(page, failed, info, +opt('t')!, path.resolve(opt('video', path.join(OUT, `${fmt}.mp4`))!));
