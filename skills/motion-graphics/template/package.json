@@ -9,7 +9,8 @@
     "sheet": "bun scripts/render.ts sheet",
     "video": "bun scripts/render.ts video",
     "poster": "bun scripts/render.ts poster",
-    "markup": "bun scripts/markup.ts serve"
+    "markup": "bun scripts/markup.ts serve",
+    "review": "bun scripts/render.ts review"
   },
   "dependencies": {
     "three": "^0.186.0"

@@ -80,14 +80,18 @@ function writeDoc(p: string, d: Doc) {
 }
 
 function probe(file: string) {
-  const r = Bun.spawnSync(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames:format=duration', '-of', 'json', file]);
+  const webm = /\.webm$/i.test(file);
+  // WebM ordinarily omits nb_frames. Count decoded frames rather than rounding an audio-padded container duration.
+  const r = Bun.spawnSync(['ffprobe', '-v', 'error', '-select_streams', 'v:0', ...(webm ? ['-count_frames'] : []),
+    '-show_entries', 'stream=width,height,r_frame_rate,nb_frames,nb_read_frames:format=duration', '-of', 'json', file]);
   if (r.exitCode !== 0) throw new Error(`ffprobe failed on ${file}: ${r.stderr.toString()}`);
   const j = JSON.parse(r.stdout.toString());
   const s = j.streams?.[0];
   if (!s) throw new Error(`no video stream in ${file}`);
   const [a, b] = String(s.r_frame_rate).split('/').map(Number);
   const fps = b ? a! / b : a!, duration = +j.format.duration;
-  return { width: +s.width, height: +s.height, fps, duration, frames: +s.nb_frames || Math.round(duration * fps) };
+  const frames = +s.nb_read_frames || +s.nb_frames || Math.round(duration * fps);
+  return { width: +s.width, height: +s.height, fps, duration: webm ? frames / fps : duration, frames };
 }
 
 // ---------- scenes ----------
@@ -232,7 +236,7 @@ async function serve() {
     if (opt('scenes')) scenes = loadScenes(path.resolve(opt('scenes')!));
     else if (!scenes.length && projectOf(videoPath)) {
       const proj = projectOf(videoPath)!;
-      const fmt = path.basename(videoPath).replace(/\.[^.]+$/, '');
+      const fmt = path.basename(videoPath).replace(/(?:-review)?\.[^.]+$/, '');
       console.log(`reading the scene track from ${path.basename(proj)}'s timeline…`);
       try { scenes = (await projectTimeline(proj, ['vertical', 'portrait', 'square', 'landscape'].includes(fmt) ? fmt : undefined)).scenes; } catch (e) { console.error(`(no scene track: ${(e as Error).message.split('\n')[0]})`); }
     }
@@ -426,7 +430,7 @@ function revertChange(docPath: string, tunePath: string, id: string) {
 /** A file with HTTP Range support (the video element seeks with byte ranges). */
 function serveRange(req: Request, file: string) {
   const f = Bun.file(file), size = f.size;
-  const h = { 'accept-ranges': 'bytes', 'content-type': 'video/mp4', 'cache-control': 'no-store' };
+  const h = { 'accept-ranges': 'bytes', 'content-type': /\.webm$/i.test(file) ? 'video/webm' : 'video/mp4', 'cache-control': 'no-store' };
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '');
   if (!m || (!m[1] && !m[2])) return new Response(f, { headers: { ...h, 'content-length': String(size) } });
   let start = m[1] ? +m[1] : Math.max(0, size - +m[2]!), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;

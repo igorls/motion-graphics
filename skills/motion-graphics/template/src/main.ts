@@ -11,6 +11,7 @@ import { makeTimeline } from './timeline';
 import { loadVoice, type VoCue } from './engine/voice';
 import { Captions } from './engine/captions';
 import { loadTune } from './engine/controls';
+import { encodeReview, type ReviewOptions } from './engine/review-encode';
 
 const q = new URLSearchParams(location.search);
 const exportMode = q.has('export');
@@ -58,6 +59,14 @@ async function boot() {
     tune(id: string, patch: Record<string, unknown>) { return engine.tune(id, patch); },
     /** The canvas as a PNG (base64), full physical resolution. */
     png() { return canvas.toDataURL('image/png').split(',')[1]; },
+    /** Encode the same post-composited frame pixels locally, without transferring raw RGBA to the CLI. */
+    async review(o: Pick<ReviewOptions, 'first' | 'frames' | 'ws' | 'bitrate'> & { samples: Sampling; shutter: number }) {
+      return encodeReview({ ...o, fps: FPS, width: PW, height: PH }, async (index, buf) => {
+        const k = engine.render(index / FPS, 1 / FPS, false, o.samples, o.shutter);
+        await engine.readPixelsAsync(buf);
+        return k;
+      });
+    },
     /** Stream raw RGBA frames [from, to) to a WebSocket; the server acks each frame so memory stays bounded. */
     async stream(o: { from: number; to: number; ws: string; samples: Sampling; shutter: number; inflight?: number }) {
       const sock = new WebSocket(o.ws);
